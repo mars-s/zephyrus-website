@@ -1,0 +1,68 @@
+---
+---
+<footer id="contact">
+  <div class="marquee" aria-hidden="true">
+    <div class="track" id="footer-ticker">
+      <span>OPEN FOR WORK ✺ LET'S TALK ✺ </span>
+    </div>
+  </div>
+  <a class="big" id="contact-link" href="mailto:avinabadas1@gmail.com" data-reveal>
+    avinabadas1@gmail.com<span class="arrow">↗</span>
+  </a>
+  <div class="bottom mono dim">
+    <span>© 2026 ZEPHYRUS</span>
+    <span><a class="soc" href="https://github.com/avinabadas0" target="_blank" rel="noopener">GITHUB ↗</a></span>
+    <span>BUILT FROM SCRATCH, MELBOURNE</span>
+  </div>
+</footer>
+
+<style>
+  footer {
+    position: relative; z-index: 2;
+    padding: 0 var(--pad) 36px;
+    border-top: 1px solid var(--line);
+  }
+  .marquee {
+    overflow: hidden; white-space: nowrap;
+    padding: 22px 0; border-bottom: 1px solid var(--line);
+    margin: 0 calc(-1 * var(--pad));
+    font-family: var(--mono); font-size: 12px; letter-spacing: .2em;
+    color: var(--dim);
+  }
+  .track { display: flex; width: max-content; will-change: transform; }
+  .track span { flex: none; white-space: pre; }
+  .big {
+    display: block;
+    margin: 10vh 0;
+    font-size: clamp(38px, 7vw, 110px);
+    font-weight: 600; letter-spacing: -.03em;
+    color: var(--fg); text-decoration: none;
+    transition: color .3s;
+    will-change: transform;
+  }
+  .big:hover { color: var(--accent); }
+  .big .arrow { font-size: .5em; vertical-align: super; margin-left: .15em; color: var(--accent); }
+  .bottom { display: flex; justify-content: space-between; }
+  .bottom .soc { color: inherit; text-decoration: none; }
+  .bottom .soc:hover { color: var(--accent); }
+</style>
+
+<script>
+  import { attachBrackets, marquee } from "../scripts/chrome.js";
+
+  marquee(document.getElementById("footer-ticker"), 45);
+  // magnetic pull on the big contact link
+  const link = document.getElementById("contact-link");
+  attachBrackets(link);
+  link.addEventListener("pointermove", (e) => {
+    const r = link.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+    const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+    link.style.transform = `translate(${dx * 18}px, ${dy * 14}px)`;
+  });
+  link.addEventListener("pointerleave", () => {
+    link.style.transition = "transform .5s cubic-bezier(.2,.8,.2,1)";
+    link.style.transform = "translate(0,0)";
+    setTimeout(() => (link.style.transition = ""), 500);
+  });
+</script>

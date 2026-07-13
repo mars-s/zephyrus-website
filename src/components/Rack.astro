@@ -1,0 +1,542 @@
+---
+---
+<section id="rack-wrap">
+  <span id="homelab" style="position:absolute"></span>
+  <div class="pin">
+    <div class="copy">
+      <h2>zephyrus</h2>
+      <p>Self hosted, always on.<br/>Scroll the rack up, pick a node,<br/>click a stick to launch a service.</p>
+    </div>
+
+    <div class="stage">
+      <div class="scene-rot">
+        <div class="zoom">
+          <div class="float">
+            <div class="rack-anim" id="rack-3d">
+              <div class="rack" id="rack-box"></div>
+              <div class="rack-shadow"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <span class="hint mono" id="rack-hint">SCROLL ↓</span>
+  </div>
+</section>
+
+<style>
+  #rack-wrap {
+    --rw: 380px;   /* rack width  */
+    --rh: 470px;   /* rack height */
+    --rd: 250px;   /* rack depth  */
+    --pull: 225px; /* server travel on Z */
+    /* cel-shade palette: charcoal bands + hard cream rim-light */
+    --ink: #131310;
+    --cel1: #4c4a42;  /* lit band */
+    --cel2: #37362f;  /* mid band */
+    --cel3: #2a2925;  /* shade band */
+    --rim: #f2cfae;   /* warm rim-light */
+    position: relative;
+    z-index: 2;
+    height: 430vh;
+    background: #232321;
+  }
+  .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; color: #e9e3d5; }
+
+  .copy { position: absolute; top: 10vh; left: var(--pad); z-index: 4; }
+  .copy h2 { font-size: clamp(40px, 5.4vw, 84px); line-height: .95; font-weight: 700; letter-spacing: -.02em; }
+  .copy p { margin-top: 18px; font-size: 15px; line-height: 1.5; color: #8f8b7f; max-width: 260px; }
+  .copy .tag { display: block; margin-top: 14px; color: #8a8776; font-size: 10px; letter-spacing: .16em; }
+  .hint { position: absolute; bottom: 26px; left: 50%; translate: -50%; color: #8a8776; font-size: 10px; letter-spacing: .22em; }
+
+  /* ---------- 3D stage ---------- */
+  .stage {
+    position: absolute; inset: 0; z-index: 2;
+    display: grid; place-items: center;
+    perspective: 1500px;
+    perspective-origin: 50% 40%;
+  }
+  .scene-rot, .zoom, .float, .rack-anim, .rack { transform-style: preserve-3d; }
+  .scene-rot { transform: rotateY(-32deg) rotateX(13deg); }
+  .rack-anim { transform: translateY(120vh); will-change: transform; }
+  .rack { position: relative; width: var(--rw); height: var(--rh); }
+
+  /* cabinet faces */
+  .rack :global(.p-pos) { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+  /* cel shading: flat tone bands with HARD stops, ink outline, cream rim */
+  .rack :global(.p-skin) {
+    width: 100%; height: 100%;
+    border: 2px solid var(--ink);
+    background: linear-gradient(160deg, var(--cel1) 0 16%, var(--cel2) 16% 55%, var(--cel3) 55%);
+    box-shadow: inset 0 4px 0 -1px var(--rim);   /* hard rim-light on top edge */
+  }
+  .rack :global(.p-pos.back .p-skin)  { background: var(--cel3); box-shadow: none; }
+  .rack :global(.p-pos.side .p-skin)  {
+    background:
+      repeating-linear-gradient(90deg, transparent 0 14px, rgba(0,0,0,.4) 14px 16px),
+      linear-gradient(180deg, var(--cel1) 0 22%, var(--cel2) 22% 60%, var(--cel3) 60%);
+    box-shadow: inset 0 4px 0 -1px var(--rim);
+  }
+  .rack :global(.p-pos.side .p-skin)::after {
+    /* panel seams every ~90px for machined look */
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent 0 88px, rgba(0,0,0,.55) 88px 90px);
+  }
+  .rack :global(.p-skin) { position: relative; }
+  .rack :global(.p-pos.top .p-skin) {
+    background:
+      repeating-linear-gradient(90deg, transparent 0 10px, rgba(0,0,0,.35) 10px 12px), /* exhaust vents */
+      linear-gradient(115deg, var(--rim) 0 3%, var(--cel1) 3% 45%, var(--cel2) 45%);
+  }
+  .rack :global(.p-pos.rail .p-skin)  {
+    background:
+      /* rack-ear screw heads down the rail */
+      radial-gradient(circle, rgba(242,207,174,.6) 1.6px, transparent 2.1px) 50% 8px / 14px 30px repeat-y,
+      var(--ink);
+    border-color: var(--ink);
+    box-shadow: inset 2.5px 0 0 rgba(242,207,174,.5);
+  }
+  /* bay divider bars between units — closes the gaps, reads solid */
+  .rack :global(.p-pos.bar .p-skin) {
+    background: linear-gradient(180deg, #23221e 0 55%, var(--ink) 55%);
+    border-width: 1px;
+    box-shadow: inset 0 1.5px 0 rgba(242,207,174,.25);
+  }
+
+  /* server units */
+  .rack :global(.u-pos), .rack :global(.u-drag) { transform-style: preserve-3d; }
+  .rack :global(.u-pos) { position: absolute; left: 50%; }
+  .rack :global(.u-drag) { will-change: transform; }
+  .rack :global(.u-face) {
+    position: relative;
+    width: calc(var(--rw) - 58px);
+    height: 52px;
+    /* cel bands, no smooth falloff */
+    background: linear-gradient(180deg, #33322c 0 26%, #23221e 26% 72%, #191813 72%);
+    border: 1.5px solid var(--ink);
+    box-shadow: inset 0 2px 0 rgba(242,207,174,.45), 0 3px 0 rgba(0,0,0,.5);
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 14px;
+    color: #eceae4;
+    user-select: none;
+  }
+  .rack :global(.u-face .led) { width: 7px; height: 7px; border-radius: 50%; background: #57564d; flex: none; }
+  .rack :global(.node .u-face .led) { background: #b4f229; box-shadow: 0 0 8px #b4f229; }
+  .rack :global(.u-face .nm) { flex: 1; font-family: var(--mono); font-size: 10px; letter-spacing: .16em; color: #b9b6aa; }
+  .rack :global(.node .u-face .nm) { color: #eceae4; }
+  .rack :global(.u-face .grip) { flex: none; width: 26px; height: 12px; border-radius: 6px; border: 1.5px solid #6d6b61; }
+  /* generous hitbox: clicks land even slightly off the face */
+  .rack :global(.node .u-face)::after {
+    content: ""; position: absolute; inset: -16px -12px;
+  }
+  .rack :global(.node .u-face) { cursor: none; }
+  .rack :global(.u-face .mk) {
+    flex: none; font-family: var(--mono); font-style: normal;
+    font-size: 7.5px; letter-spacing: .12em; color: #6d6b61;
+  }
+  .rack :global(.u-face .screws) {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 7px 8px,               #77746a 1.6px, transparent 2.1px),
+      radial-gradient(circle at calc(100% - 7px) 8px,  #77746a 1.6px, transparent 2.1px),
+      radial-gradient(circle at 7px calc(100% - 8px),  #4a4840 1.6px, transparent 2.1px),
+      radial-gradient(circle at calc(100% - 7px) calc(100% - 8px), #4a4840 1.6px, transparent 2.1px);
+  }
+  /* spinning intake fans on the blank bays */
+  .rack :global(.u-face .fans) { flex: 1; display: flex; gap: 14px; justify-content: center; }
+  .rack :global(.u-face .fan) {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    /* hard-stop conic blades — cel, not blurred */
+    background:
+      radial-gradient(circle, var(--ink) 0 4.5px, transparent 4.5px),
+      repeating-conic-gradient(#484740 0 32deg, #1e1d19 32deg 60deg);
+    animation: fan-spin 1.1s linear infinite;
+  }
+  .rack :global(.u-face .fan:nth-child(2)) { animation-duration: .8s; animation-direction: reverse; }
+  .rack :global(.u-face .fan:nth-child(3)) { animation-duration: 1.4s; }
+  @keyframes fan-spin { to { rotate: 360deg; } }
+  /* board (tray) folded back from the face's top edge */
+  .rack :global(.u-tray) {
+    position: absolute; bottom: 100%; left: -1.5px;
+    width: calc(var(--rw) - 58px); height: var(--pull);
+    /* fold BACK into the box (top edge away from viewer) — the server board */
+    transform-origin: bottom; transform: rotateX(90deg);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 34px, rgba(180,242,41,.14) 34px 36px),
+      linear-gradient(0deg, #16200f 0 40%, #1d2b14 40% 78%, #253818 78%);
+    border: 1.5px solid var(--ink);
+    box-shadow: inset 0 -3px 0 rgba(242,207,174,.3); /* rim on the board's far edge */
+  }
+  /* the "this is a server" pointer flag on an open node */
+  .rack :global(.u-flag) {
+    position: absolute; left: 100%; top: 50%;
+    display: flex; align-items: center;
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none;
+  }
+  .rack :global(.open .u-flag) { opacity: 1; }
+  .rack :global(.u-flag i) { display: block; width: 46px; height: 1.5px; background: #d9d2c2; }
+  .rack :global(.u-flag b) {
+    font-family: var(--mono); font-weight: 400; font-size: 9px;
+    letter-spacing: .14em; padding: 3px 6px;
+    background: #e8ff47; color: #111; white-space: nowrap;
+  }
+
+  /* ---------- memory sticks ---------- */
+  .rack :global(.sticks) {
+    position: absolute; bottom: 100%; left: 0; width: 100%;
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+  .rack :global(.stick) {
+    position: absolute; bottom: 4px;
+    width: 46px;
+    transform: translateZ(-70px);
+    transform-style: preserve-3d;
+    opacity: 0;
+    will-change: transform, opacity;
+    pointer-events: auto;
+    cursor: none;
+  }
+  .rack :global(.s-body) {
+    position: relative;
+    width: 46px; height: 98px;
+    border: 1.5px solid var(--ink);
+    background:
+      /* chips */
+      repeating-linear-gradient(0deg, transparent 0 16px, rgba(0,0,0,.5) 16px 26px),
+      /* cel band highlight, hard stop */
+      linear-gradient(160deg, #35683a 0 30%, #1f4d24 30%);
+    box-shadow:
+      inset 2px 0 0 rgba(242,207,174,.4),   /* cream rim on lit side */
+      inset 0 -10px 0 -6px #c9a227;         /* gold pins */
+  }
+  .rack :global(.s-body::after) { /* pin notch */
+    content: ""; position: absolute; bottom: -1.5px; left: 45%;
+    width: 6px; height: 5px; background: #23301f; border: 1.5px solid #101408; border-bottom: 0;
+  }
+  .rack :global(.stick.picked .s-body) {
+    background:
+      repeating-linear-gradient(0deg, transparent 0 16px, rgba(0,0,0,.45) 16px 26px),
+      linear-gradient(160deg, rgba(255,255,255,.2), transparent 45%),
+      #3c7a1f;
+    box-shadow: inset 0 -10px 0 -6px #c9a227, 0 0 18px rgba(180,242,41,.55);
+  }
+  /* pointer line + label above each stick */
+  .rack :global(.s-line) {
+    position: absolute; bottom: calc(100% + 2px); left: 50%;
+    width: 1.5px; height: var(--lh, 30px);
+    background: #d9d2c2;
+    transform-origin: bottom;
+  }
+  .rack :global(.s-label) {
+    position: absolute; bottom: calc(100% + var(--lh, 30px) + 6px); left: 50%;
+    translate: -50%;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .rack :global(.s-label .nm) {
+    display: block; font-family: var(--mono); font-size: 9.5px;
+    letter-spacing: .14em; color: #e9e3d5;
+  }
+  .rack :global(.s-label .go) {
+    display: block; margin-top: 3px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .12em;
+    color: #111; background: #b4f229; padding: 2px 6px;
+    text-decoration: none;
+    opacity: 0; translate: 0 4px; transition: opacity .25s, translate .25s;
+    pointer-events: none;
+  }
+  .rack :global(.stick.picked .s-label .go) { opacity: 1; translate: 0 0; pointer-events: auto; }
+
+  .rack-shadow {
+    position: absolute; left: 50%; top: calc(100% + 46px);
+    width: 150%; height: 76px;
+    translate: -47%;                     /* offset opposite the rim-light */
+    transform: rotateX(90deg);
+    /* cel shadow: dense hard core + one discrete penumbra band */
+    background:
+      radial-gradient(ellipse at center, rgba(0,0,0,.62) 0 42%, transparent 47%),
+      radial-gradient(ellipse at center, rgba(0,0,0,.28) 0 58%, transparent 64%);
+    filter: blur(1.5px);
+    will-change: transform, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rack :global(.u-face .fan) { animation: none; }
+  }
+  @media (max-width: 760px) {
+    #rack-wrap { --rw: 300px; --rh: 400px; --rd: 200px; --pull: 175px; }
+    .copy p { max-width: 210px; }
+  }
+</style>
+
+<script>
+  import { animate, createTimeline, stagger, onScroll, utils } from "animejs4";
+  import { attachBrackets, blip } from "../scripts/chrome.js";
+
+  /* ============================================================
+     EDIT ME — homelab services. 4 sticks fit per server node;
+     overflow automatically populates the next node in the rack.
+     ============================================================ */
+  // the public zephyrus apps, exposed through the reverse proxy
+  const SERVICES = [
+    { name: "Jellyfin",  description: "Media",    url: "https://jellyfin.zephyrus.qzz.io/" },
+    { name: "Immich",    description: "Photos",   url: "https://immich.zephyrus.qzz.io/" },  // confirm subdomain
+    { name: "Cloudreve", description: "Drive",    url: "https://cloud.zephyrus.qzz.io/" },
+    { name: "Gitea",     description: "Git, CI",  url: "https://git.zephyrus.qzz.io/" },
+  ];
+  const PER_NODE = 4;
+
+  const box = document.getElementById("rack-box");
+  const wrap = document.getElementById("rack-wrap");
+  const css = getComputedStyle(wrap);
+  const RW = parseFloat(css.getPropertyValue("--rw"));
+  const RH = parseFloat(css.getPropertyValue("--rh"));
+  const RD = parseFloat(css.getPropertyValue("--rd"));
+  const PULL = parseFloat(css.getPropertyValue("--pull"));
+
+  /* ---------- cabinet ---------- */
+  const PANELS = [
+    ["back",       RW, RH, `rotateY(180deg) translateZ(${RD / 2}px)`],
+    ["side left",  RD, RH, `rotateY(-90deg) translateZ(${RW / 2}px)`],
+    ["side right", RD, RH, `rotateY(90deg) translateZ(${RW / 2}px)`],
+    ["top",        RW, RD, `rotateX(90deg) translateZ(${RH / 2}px)`],
+    ["bottom",     RW, RD, `rotateX(-90deg) translateZ(${RH / 2}px)`],
+    ["rail",       14, RH, `translateX(${-RW / 2 + 18}px) translateZ(${RD / 2}px)`],
+    ["rail",       14, RH, `translateX(${RW / 2 - 18}px) translateZ(${RD / 2}px)`],
+  ];
+  const addPanel = (cls, w, h, place) => {
+    const pos = document.createElement("div");
+    pos.className = `p-pos ${cls}`;
+    pos.style.width = w + "px";
+    pos.style.height = h + "px";
+    pos.style.transform = `translate(-50%,-50%) ${place}`;
+    pos.innerHTML = `<div class="p-skin"></div>`;
+    box.append(pos);
+  };
+  PANELS.forEach((p) => addPanel(...p));
+
+  /* ---------- units: 6 bays, service nodes start at U03 ---------- */
+  const N_NODES = Math.ceil(SERVICES.length / PER_NODE);
+  const UNITS = 6;
+  const FIRST_NODE = 2; // "it chooses the third rack"
+  const rowH = 52, gapY = (RH - 36 - UNITS * rowH) / (UNITS - 1);
+  const trayW = RW - 58;
+  const nodes = [];
+
+  // bay divider bars at the front plane (one above each unit + one below the last)
+  for (let u = 0; u <= UNITS; u++) {
+    const yTop = 18 + u * (rowH + gapY) - gapY / 2 - 1;
+    addPanel("bar", RW - 62, Math.max(4, gapY + 2),
+      `translateY(${yTop - RH / 2}px) translateZ(${RD / 2 - 1}px)`);
+  }
+
+  for (let u = 0; u < UNITS; u++) {
+    const nodeIdx = u - FIRST_NODE;
+    const isNode = nodeIdx >= 0 && nodeIdx < N_NODES;
+    const svcs = isNode ? SERVICES.slice(nodeIdx * PER_NODE, (nodeIdx + 1) * PER_NODE) : [];
+
+    const pos = document.createElement("div");
+    pos.className = "u-pos" + (isNode ? " node" : "");
+    pos.style.top = 18 + u * (rowH + gapY) + "px";
+    pos.style.transform = `translateX(-50%) translateZ(${RD / 2}px)`;
+
+    const stickHtml = svcs.map((s, k) => {
+      const x = (trayW - (svcs.length * 46 + (svcs.length - 1) * 22)) / 2 + k * 68;
+      const lh = k % 2 ? 58 : 26; // alternate pointer-line heights
+      return `
+        <div class="stick" style="left:${x}px; --lh:${lh}px">
+          <span class="s-line"></span>
+          <span class="s-label">
+            <span class="nm">${s.name.toUpperCase()}</span>
+            <a class="go" href="${s.url}" target="_blank" rel="noopener">LAUNCH ↗</a>
+          </span>
+          <div class="s-body"></div>
+        </div>`;
+    }).join("");
+
+    pos.innerHTML = `
+      <div class="u-drag">
+        <div class="u-tray"></div>
+        <div class="sticks">${stickHtml}</div>
+        <div class="u-face">
+          <span class="screws"></span>
+          <span class="led"></span>
+          ${isNode
+            ? `<span class="nm">U0${u + 1}, NODE ${"ABC"[nodeIdx]}, ${svcs.length} SVC</span>`
+            : `<span class="fans"><i class="fan"></i><i class="fan"></i><i class="fan"></i></span>`}
+          <i class="mk">RK-${100 + u * 3}</i>
+          <span class="grip"></span>
+        </div>
+        ${isNode ? `<span class="u-flag"><i></i><b>SERVER, CLICK THE STICKS</b></span>` : ""}
+      </div>`;
+    box.append(pos);
+
+    if (isNode) {
+      nodes.push({
+        u, nodeIdx,
+        drag: pos.querySelector(".u-drag"),
+        sticks: [...pos.querySelectorAll(".stick")],
+        svcs,
+        open: false,
+      });
+    }
+  }
+  const primary = nodes[0];
+
+  /* ---------- stick + node interactions ---------- */
+  let picked = null;
+  const pickStick = (stickEl) => {
+    // clicking the already selected stick launches its service
+    if (picked === stickEl) {
+      const url = stickEl.querySelector(".go")?.href;
+      if (url) window.open(url, "_blank", "noopener");
+      blip(1100, 0.08);
+      return;
+    }
+    if (picked) {
+      picked.classList.remove("picked");
+      animate(picked, { y: 0, duration: 400, ease: "outQuad" });
+    }
+    picked = stickEl;
+    stickEl.classList.add("picked");
+    animate(stickEl, { y: -34, duration: 700, ease: "outElastic(1, .5)" });
+    blip(980, 0.06);
+  };
+
+  const showSticks = (node, on) =>
+    animate(node.sticks, {
+      opacity: on ? [0, 1] : 0,
+      y: on ? [46, 0] : 24,
+      duration: on ? 480 : 220,
+      delay: on ? stagger(70) : 0,
+      ease: on ? "outBack(1.4)" : "inQuad",
+    });
+
+  const setOpen = (node, on, instant = false) => {
+    if (node.open === on && !instant) return;
+    node.open = on;
+    node.drag.parentElement.classList.toggle("open", on);
+    if (picked && node.sticks.includes(picked) && !on) {
+      picked.classList.remove("picked");
+      utils.set(picked, { y: 0 });
+      picked = null;
+    }
+    animate(node.drag, {
+      z: on ? PULL : 0,
+      duration: instant ? 0 : 800,
+      ease: "outElastic(1, .6)",
+    });
+    if (!instant) showSticks(node, on);
+    if (!instant) blip(on ? 760 : 480, 0.07);
+  };
+
+  let interactive = false;
+  nodes.forEach((node) => {
+    const face = node.drag.querySelector(".u-face");
+    // reticle snaps to the face in 3D — rect is re-read every frame,
+    // so the lock box tracks the unit even mid-slide
+    attachBrackets(face);
+    face.addEventListener("click", () => {
+      if (!interactive) return;
+      // choosing a node closes the others
+      nodes.forEach((n) => n !== node && setOpen(n, false));
+      setOpen(node, !node.open);
+    });
+    node.sticks.forEach((st) => {
+      st.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        pickStick(st);
+      });
+      attachBrackets(st); // reticle wraps the whole stick, not just the link
+    });
+  });
+
+  /* ---------- scroll-scrubbed timeline ---------- */
+  const tl = createTimeline({
+    defaults: { ease: "inOutQuad" },
+    autoplay: onScroll({
+      target: "#rack-wrap",
+      enter: "top top",
+      leave: "bottom bottom",
+      sync: true,
+    }),
+  });
+
+  tl
+    // 1. the rack rises from the bottom of the screen
+    .add("#rack-3d", { y: ["120vh", "0vh"], duration: 900, ease: "outQuad" })
+    .add("#rack-hint", { opacity: [1, 0], duration: 120 }, 100)
+    // 2. settle into display tilt
+    .add(".scene-rot", { rotateY: [-32, -11], rotateX: [13, 7], duration: 420 }, "-=300")
+    // 3. the chosen server (U03) racks out
+    .add(primary.drag, { z: [0, PULL], duration: 420, ease: "inOutQuart" }, "-=120")
+    // 4. camera leans in on the open board
+    .add(".zoom", { scale: [1, 1.18], y: [0, 26], duration: 380 }, "-=260")
+    // 5. memory sticks seat into the board, pointer lines grow, labels land
+    .add(primary.sticks, {
+      opacity: [0, 1],
+      y: [52, 0],
+      duration: 340,
+      delay: stagger(90),
+      ease: "outBack(1.5)",
+    }, "-=200")
+    .add(primary.sticks.map((s) => s.querySelector(".s-line")), {
+      scaleY: [0, 1],
+      duration: 200,
+      delay: stagger(70),
+    }, "-=250")
+    .add(primary.sticks.map((s) => s.querySelector(".s-label")), {
+      opacity: [0, 1],
+      y: [6, 0],
+      duration: 220,
+      delay: stagger(70),
+    }, "-=200")
+    // 6. hold — a long settled zone so the open rack sits still for the
+    // rest of the scroll; clicking never needs a precise scroll position
+    .add("#rack-hint", { opacity: 0, duration: 1600 });
+
+  /* interactivity gate + rescrub hygiene */
+  addEventListener("scroll", () => {
+    const r = wrap.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, -r.top / (wrap.offsetHeight - innerHeight)));
+    const was = interactive;
+    interactive = p > 0.55;   // clickable as soon as the node is racked out
+    primary.open = interactive;
+    primary.drag.parentElement.classList.toggle("open", p > 0.5);
+    if (was && !interactive) {
+      // scrolled back up: hand the scene back to the scrub cleanly
+      nodes.forEach((n) => n !== primary && setOpen(n, false, true));
+    }
+  }, { passive: true });
+
+  /* free-running ambience */
+  animate(".float", {
+    rotateY: [-2.2, 2.2],
+    y: [-5, 5],
+    duration: 5200,
+    alternate: true,
+    loop: true,
+    ease: "inOutSine",
+  });
+  // shadow breathes opposite the bob: rack up → shadow smaller & lighter
+  animate(".rack-shadow", {
+    scale: [0.93, 1],
+    opacity: [0.75, 1],
+    duration: 5200,
+    alternate: true,
+    loop: true,
+    ease: "inOutSine",
+  });
+  animate(".node .u-face .led", {
+    opacity: [1, 0.3],
+    duration: 750,
+    alternate: true,
+    loop: true,
+    delay: stagger(300),
+    ease: "inOutSine",
+  });
+</script>

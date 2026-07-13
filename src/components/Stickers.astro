@@ -1,0 +1,32 @@
+---
+---
+<section id="stickers">
+  <h2 data-reveal>Off the<br/>record</h2>
+  <canvas id="stickers-canvas"></canvas>
+</section>
+
+<style>
+  #stickers {
+    position: relative;
+    z-index: 2;
+    height: 100vh;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  h2 {
+    position: absolute; top: 12vh; left: var(--pad);
+    font-size: clamp(40px, 6vw, 96px); line-height: .96;
+    pointer-events: none;
+  }
+  .hint { position: absolute; top: 13vh; right: var(--pad); color: var(--accent); }
+  #stickers-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+</style>
+
+<script>
+  import { mountStickers } from "../scripts/stickers.js";
+  mountStickers(
+    document.getElementById("stickers"),
+    document.getElementById("stickers-canvas"),
+  );
+</script>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#111315"/>
+  <g fill="none" stroke="#334155" stroke-width="2">
+    <path d="M60 120H1140" />
+    <path d="M60 210H1140" />
+    <path d="M60 300H1140" />
+    <path d="M60 390H1140" />
+    <path d="M60 480H1140" />
+  </g>
+  <g font-family="JetBrains Mono, ui-monospace, monospace" font-size="42" fill="#e5e7eb">
+    <text x="60" y="90">homelab.svg</text>
+  </g>
+  <g font-family="JetBrains Mono, ui-monospace, monospace" font-size="22" fill="#94a3b8">
+    <text x="60" y="150">Drop your real images into public/images and reference them as /images/...</text>
+    <text x="60" y="190">This placeholder exists so Markdown image embeds work out of the box.</text>
+  </g>
+  <g fill="#f59e0b" opacity="0.9">
+    <circle cx="1080" cy="90" r="8"/>
+    <circle cx="1110" cy="90" r="8"/>
+    <circle cx="1140" cy="90" r="8"/>
+  </g>
+</svg>
+

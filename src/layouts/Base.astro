@@ -1,0 +1,53 @@
+---
+import "@fontsource/space-grotesk/400.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "../styles/global.css";
+import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
+const { title = SITE_TITLE } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={SITE_DESCRIPTION} />
+    <meta name="theme-color" content="#0b0b0a" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={SITE_DESCRIPTION} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="loader">
+      <div class="core">
+        <span class="c tl"></span><span class="c tr"></span>
+        <span class="c bl"></span><span class="c br"></span>
+        <div class="wm" id="loader-wm">ZEPHYRUS</div>
+        <div class="pct">000</div>
+      </div>
+    </div>
+
+    <div class="rails" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <header class="site">
+      <div class="logo">ZEPHYRUS</div>
+      <nav>
+        <a href="/#work">WORK</a>
+        <a href="/#archive">BLOG</a>
+        <a href="/#contact">CONTACT</a>
+        <button id="theme-btn">THEME[A]</button>
+      </nav>
+    </header>
+
+    <div id="cursor" aria-hidden="true"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span><i class="dot"></i></div>
+    <div id="progress" aria-hidden="true"><i></i></div>
+
+    <slot />
+
+    <script src="../scripts/chrome.js"></script>
+  </body>
+</html>

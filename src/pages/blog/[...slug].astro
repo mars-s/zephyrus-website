@@ -1,0 +1,99 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = post.data.pubDate.toLocaleDateString("en-AU", {
+  year: "numeric", month: "short", day: "numeric",
+});
+---
+<Base title={`${post.data.title}, zephyrus`}>
+  <article class="post">
+    <header>
+      <a class="back mono" href="/#archive">← ARCHIVE</a>
+      <div class="meta mono dim">
+        <span>{date}</span>
+        <span>{post.data.tags.map((t) => `#${t}`).join(" ")}</span>
+      </div>
+      <h1>{post.data.title}</h1>
+      <p class="desc">{post.data.description}</p>
+    </header>
+    <div class="prose">
+      <Content />
+    </div>
+    <footer class="mono dim">
+      <a href="/#archive">← BACK TO THE ARCHIVE</a>
+    </footer>
+  </article>
+</Base>
+
+<style>
+  .post {
+    position: relative; z-index: 2;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 18vh var(--pad) 12vh;
+  }
+  header { margin-bottom: 7vh; }
+  .back {
+    display: inline-block; margin-bottom: 5vh;
+    color: var(--accent); text-decoration: none;
+  }
+  .meta { display: flex; gap: 24px; margin-bottom: 20px; }
+  h1 {
+    font-size: clamp(34px, 5vw, 64px);
+    line-height: 1.06; letter-spacing: -.02em; font-weight: 600;
+  }
+  .desc { margin-top: 18px; font-size: 17px; line-height: 1.55; color: var(--dim); max-width: 54ch; }
+
+  .prose { font-size: 16.5px; line-height: 1.75; }
+  .prose :global(h2) { font-size: 28px; margin: 2.2em 0 .7em; letter-spacing: -.01em; }
+  .prose :global(h3) { font-size: 21px; margin: 1.8em 0 .6em; }
+  .prose :global(h4) { font-size: 17px; margin: 1.6em 0 .5em; font-family: var(--mono); }
+  .prose :global(p) { margin: 0 0 1.2em; color: color-mix(in srgb, var(--fg) 88%, var(--dim)); }
+  .prose :global(a) { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  .prose :global(a:hover) { color: var(--accent); }
+  .prose :global(ul), .prose :global(ol) { margin: 0 0 1.2em; padding-left: 1.4em; }
+  .prose :global(li) { margin-bottom: .4em; }
+  .prose :global(blockquote) {
+    margin: 1.4em 0; padding: 2px 0 2px 18px;
+    border-left: 2px solid var(--accent);
+    color: var(--dim); font-style: italic;
+  }
+  .prose :global(code) { font-family: var(--mono); font-size: .85em; }
+  .prose :global(:not(pre) > code) {
+    background: var(--bg2); border: 1px solid var(--line);
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .prose :global(pre) {
+    margin: 1.5em 0; padding: 20px 22px;
+    border: 1px solid var(--line); border-radius: 6px;
+    overflow-x: auto; font-size: 13.5px; line-height: 1.6;
+  }
+  .prose :global(img) {
+    max-width: 100%; height: auto;
+    border: 1px solid var(--line); margin: 1.5em 0;
+  }
+  .prose :global(table) {
+    width: 100%; border-collapse: collapse; margin: 1.5em 0;
+    font-size: 14px;
+  }
+  .prose :global(th), .prose :global(td) {
+    border: 1px solid var(--line); padding: 9px 13px; text-align: left;
+  }
+  .prose :global(th) { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .prose :global(hr) { border: 0; border-top: 1px solid var(--line); margin: 2.5em 0; }
+
+  /* no structural rails on reading pages */
+  :global(.rails) { display: none; }
+
+  footer { margin-top: 10vh; padding-top: 26px; border-top: 1px solid var(--line); }
+  footer a { color: var(--dim); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+</style>

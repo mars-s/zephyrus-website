@@ -1,0 +1,116 @@
+---
+---
+<section id="warp">
+  <canvas id="warp-canvas"></canvas>
+  <div id="warp-text" aria-live="polite"></div>
+</section>
+
+<style>
+  #warp {
+    position: relative;
+    z-index: 2;
+    height: 100vh;
+    overflow: hidden;
+    background: #000;
+  }
+  #warp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #warp-text {
+    position: absolute; inset: 0; z-index: 3;
+    display: grid; place-items: center;
+    text-align: center;
+    font-size: clamp(44px, 8.4vw, 132px);
+    font-weight: 700; line-height: 1.04; letter-spacing: -.02em;
+    color: #fff;
+    text-shadow: 0 4px 40px rgba(0,0,0,.5);
+    pointer-events: none;
+  }
+  #warp-text :global(.ch) { display: inline-block; opacity: 0; will-change: transform; }
+</style>
+
+<script>
+  import anime from "animejs";
+  import { blip } from "../scripts/chrome.js";
+
+  const section = document.getElementById("warp");
+  const cv = document.getElementById("warp-canvas");
+  const c = cv.getContext("2d");
+  const textEl = document.getElementById("warp-text");
+  const PHRASE = "INNOVATE\nWITH\nPURPOSE";
+
+  const size = () => {
+    cv.width = section.clientWidth * devicePixelRatio;
+    cv.height = section.clientHeight * devicePixelRatio;
+  };
+  size();
+  addEventListener("resize", size);
+
+  /* multicolor speed lines, cyan through purple */
+  const HUES = [195, 210, 230, 255, 275];
+  const LINES = Array.from({ length: 340 }, () => ({
+    a: Math.random() * Math.PI * 2,
+    r: Math.random(),
+    s: 0.0022 + Math.random() * 0.009,
+    w: 0.5 + Math.random() * 1.8,
+    h: HUES[(Math.random() * HUES.length) | 0],
+    l: 55 + Math.random() * 35,
+  }));
+
+  let visible = false;
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!visible) return;
+    const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+    const maxR = Math.hypot(cx, cy);
+    c.fillStyle = "rgba(0,0,0,.28)";
+    c.fillRect(0, 0, W, H);
+    for (const l of LINES) {
+      l.r += l.s;
+      if (l.r > 1) { l.r = 0; l.a = Math.random() * Math.PI * 2; }
+      const r0 = l.r * maxR;
+      const r1 = Math.min(maxR, r0 + maxR * 0.09 * (l.r + 0.12));
+      c.strokeStyle = `hsl(${l.h} 90% ${l.l}%)`;
+      c.lineWidth = l.w * devicePixelRatio * (0.35 + l.r);
+      c.globalAlpha = Math.min(1, l.r * 2.4);
+      c.beginPath();
+      c.moveTo(cx + Math.cos(l.a) * r0, cy + Math.sin(l.a) * r0);
+      c.lineTo(cx + Math.cos(l.a) * r1, cy + Math.sin(l.a) * r1);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  frame();
+
+  /* headline appears once per entry, chars staggered */
+  function showPhrase() {
+    textEl.innerHTML = "";
+    PHRASE.split("\n").forEach((line, li) => {
+      if (li) textEl.append(document.createElement("br"));
+      const row = document.createElement("span");
+      [...line].forEach((ch) => {
+        const sp = document.createElement("span");
+        sp.className = "ch";
+        sp.textContent = ch === " " ? " " : ch;
+        row.append(sp);
+      });
+      textEl.append(row);
+    });
+    anime({
+      targets: "#warp-text .ch",
+      opacity: [0, 1],
+      translateY: [30, 0],
+      scale: [0.82, 1],
+      rotateX: [-40, 0],
+      duration: 620,
+      delay: anime.stagger(26),
+      easing: "easeOutQuint",
+    });
+  }
+
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible) {
+      showPhrase();
+      blip(440, 0.12);
+    }
+  }, { threshold: 0.35 }).observe(section);
+</script>

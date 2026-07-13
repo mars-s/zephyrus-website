@@ -1,0 +1,188 @@
+---
+import { getCollection } from "astro:content";
+const posts = (await getCollection("blog")).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const fmt = (d: Date) =>
+  d.toLocaleDateString("en-AU", { year: "numeric", month: "short", day: "numeric" });
+---
+<section id="archive">
+  <div class="head">
+    <h2 data-reveal>The<br/>archive</h2>
+    <span class="mono dim" data-reveal="120">{String(posts.length).padStart(2, "0")} ENTRIES</span>
+  </div>
+
+  <div class="index" id="arc-index">
+    {posts.map((post, i) => (
+      <a
+        class="row"
+        href={`/blog/${post.id}/`}
+        data-reveal={i * 70}
+        data-title={post.data.title}
+        data-date={fmt(post.data.pubDate)}
+        data-tag={post.data.tags[0] ?? "log"}
+        data-banner={post.data.banner ?? ""}
+        data-i={String(i + 1).padStart(2, "0")}
+      >
+        <span class="no mono">{String(i + 1).padStart(2, "0")}</span>
+        <span class="title">{post.data.title}</span>
+        <span class="side mono">
+          <span class="tags">{post.data.tags.slice(0, 2).map((t) => `#${t}`).join(" ")}</span>
+          <span class="date">{fmt(post.data.pubDate)}</span>
+          <span class="arrow">↗</span>
+        </span>
+      </a>
+    ))}
+  </div>
+
+  <!-- floating preview, chases the cursor over the index -->
+  <div class="preview" id="arc-preview" aria-hidden="true">
+    <div class="p-inner">
+      <span class="p-no mono"></span>
+      <img class="p-img" alt="" loading="lazy" />
+      <span class="p-meta mono"><b class="p-tag"></b><i class="p-date"></i></span>
+    </div>
+  </div>
+</section>
+
+<style>
+  #archive {
+    position: relative; z-index: 2;
+    min-height: 100vh;
+    padding: 14vh var(--pad) 12vh;
+    border-top: 1px solid var(--line);
+  }
+  .head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 7vh;
+  }
+  h2 { font-size: clamp(40px, 6vw, 96px); line-height: .96; font-weight: 600; }
+
+  /* ---------- the index rows ---------- */
+  .index { border-top: 1px solid var(--line); }
+  .row {
+    position: relative;
+    display: flex; align-items: baseline; gap: clamp(16px, 3vw, 44px);
+    padding: clamp(22px, 3.4vh, 38px) 8px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none; color: var(--fg);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* green sweep fills up from the bottom on hover */
+  .row::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: var(--accent);
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform .42s cubic-bezier(.76, 0, .24, 1);
+  }
+  .row:hover::after { transform: scaleY(1); transform-origin: top; }
+  .row:hover { color: #101208; }
+
+  .no { font-size: 11px; letter-spacing: .2em; color: var(--dim); transition: color .25s; }
+  .row:hover .no { color: #101208; }
+  .title {
+    flex: 1;
+    font-size: clamp(24px, 3.6vw, 54px);
+    font-weight: 600; letter-spacing: -.02em; line-height: 1.05;
+    transition: transform .42s cubic-bezier(.2, .8, .2, 1);
+  }
+  .row:hover .title { transform: translateX(clamp(10px, 2vw, 28px)); }
+  .side {
+    display: flex; align-items: baseline; gap: 22px;
+    font-size: 10px; letter-spacing: .14em;
+    color: var(--dim); transition: color .25s;
+    white-space: nowrap;
+  }
+  .row:hover .side { color: #101208; }
+  .arrow {
+    font-size: 16px;
+    display: inline-block;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+  }
+  .row:hover .arrow { transform: translate(4px, -4px); }
+  @media (max-width: 700px) { .tags { display: none; } }
+
+  /* ---------- floating preview ---------- */
+  .preview {
+    position: fixed; left: 0; top: 0; z-index: 80;
+    width: 300px; height: 200px;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .p-inner {
+    position: relative; width: 100%; height: 100%;
+    border: 2px solid #131310;
+    background: linear-gradient(165deg, #4c4a42 0 14%, #37362f 14% 56%, #2a2925 56%);
+    box-shadow: inset 0 4px 0 -1px #f2cfae, 14px 16px 0 -4px rgba(0,0,0,.4);
+    overflow: hidden;
+  }
+  .p-img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    filter: saturate(.85) contrast(1.05);
+    display: none;
+  }
+  .p-img.has { display: block; }
+  .p-no {
+    position: absolute; right: 14px; top: 6px;
+    font-size: 64px; font-weight: 700; letter-spacing: -.04em;
+    color: rgba(242,207,174,.28);
+    z-index: 2;
+  }
+  .p-meta {
+    position: absolute; left: 12px; bottom: 12px; z-index: 2;
+    display: flex; gap: 10px; align-items: center;
+    font-size: 9px; letter-spacing: .16em;
+  }
+  .p-meta b { background: #e8ff47; color: #111; padding: 3px 7px; font-weight: 400; }
+  .p-meta i { font-style: normal; color: #eceae4; background: rgba(19,19,16,.8); padding: 3px 7px; }
+</style>
+
+<script>
+  import { blip } from "../scripts/chrome.js";
+
+  const index = document.getElementById("arc-index");
+  const rows = [...index.querySelectorAll(".row")];
+  const prev = document.getElementById("arc-preview");
+  const pImg = prev.querySelector(".p-img");
+  const pNo = prev.querySelector(".p-no");
+  const pTag = prev.querySelector(".p-tag");
+  const pDate = prev.querySelector(".p-date");
+
+  /* preview chases the cursor with lag, tilts with horizontal velocity */
+  let tx = 0, ty = 0, x = 0, y = 0, vx = 0, shown = false;
+  addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; });
+  (function follow() {
+    requestAnimationFrame(follow);
+    const nx = x + (tx - x) * 0.11;
+    vx = nx - x;
+    x = nx;
+    y += (ty - y) * 0.11;
+    const rot = Math.max(-10, Math.min(10, vx * 0.9));
+    prev.style.transform =
+      `translate(${x + 28}px, ${y - 220}px) rotate(${rot}deg) scale(${shown ? 1 : 0.7})`;
+    prev.style.opacity = shown ? "1" : "0";
+  })();
+
+  rows.forEach((row, i) => {
+    row.addEventListener("pointerenter", () => {
+      shown = true;
+      pNo.textContent = row.dataset.i;
+      pTag.textContent = "#" + row.dataset.tag;
+      pDate.textContent = row.dataset.date;
+      if (row.dataset.banner) {
+        pImg.src = row.dataset.banner;
+        pImg.classList.add("has");
+      } else {
+        pImg.classList.remove("has");
+      }
+      blip(700 + i * 45, 0.035);
+    });
+  });
+  index.addEventListener("pointerleave", () => (shown = false));
+
+  /* hide while scrolling so it never floats over the wrong row */
+  addEventListener("scroll", () => (shown = false), { passive: true });
+</script>

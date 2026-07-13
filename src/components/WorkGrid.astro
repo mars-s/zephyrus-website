@@ -1,0 +1,77 @@
+---
+---
+<section id="work">
+  <div class="head">
+    <h2 data-reveal>Selected<br/>Work</h2>
+  </div>
+  <div class="grid" id="work-grid"></div>
+</section>
+
+<style>
+  #work { position: relative; z-index: 2; padding: 14vh var(--pad) 10vh; }
+  .head {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 7vh;
+  }
+  h2 { font-size: clamp(40px, 6vw, 96px); line-height: .96; font-weight: 600; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .grid :global(.cell) {
+    position: relative;
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: clamp(18px, 2.4vw, 34px);
+  }
+  .grid :global(.cell .frame) {
+    position: relative; overflow: hidden;
+    aspect-ratio: 4 / 3; background: var(--bg2);
+  }
+  .grid :global(.cell canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .grid :global(.cell .cap) {
+    display: flex; justify-content: space-between; gap: 10px;
+    margin-top: 14px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+    color: var(--dim); text-transform: uppercase;
+    transition: color .25s;
+  }
+  .grid :global(.cell:hover .cap) { color: var(--fg); }
+  .grid :global(.cell .cap .arrow) { color: var(--accent); }
+  .grid :global(.cell .flag) {
+    position: absolute; top: 8px; right: 8px; z-index: 3;
+    opacity: 0; translate: 0 -4px;
+    transition: opacity .25s, translate .25s;
+  }
+  .grid :global(.cell:hover .flag) { opacity: 1; translate: 0 0; }
+</style>
+
+<script>
+  import { attachBrackets, blip } from "../scripts/chrome.js";
+  import { makeCell } from "../scripts/workgrid.js";
+
+  // real projects (migrated from homelab-website content) —
+  // makeCell also accepts { image: "/cards/x.svg" } for custom artwork
+  // each card opens its project page, like blog posts do
+  const PROJECTS = [
+    { name: "Heimdall",     years: "2025",      tag: "APP",   style: "dark",   url: "/projects/heimdall/" },
+    { name: "Zephyrus",     years: "2024, now", tag: "INFRA", style: "icons",  url: "/projects/zephyrus/" },
+    { name: "This Site",    years: "2026",      tag: "WEB",   style: "aster",  url: "/projects/this-site/" },
+    { name: "Odds & Ends",  years: "ongoing",   tag: "LAB",   style: "grid",   url: "/projects/experiments/" },
+    { name: "Type Study",   years: "2025",      tag: "EXPERIMENT", style: "pill",   url: "/projects/type-study/" },
+    { name: "Poster Jam",   years: "2024",      tag: "EXPERIMENT", style: "poster", url: "/projects/poster-jam/" },
+  ];
+
+  const grid = document.getElementById("work-grid");
+  PROJECTS.forEach((p, i) => {
+    const cell = makeCell(p, i);
+    grid.append(cell);
+    attachBrackets(cell);
+    cell.addEventListener("pointerenter", () => blip(660 + i * 40, 0.04));
+  });
+</script>

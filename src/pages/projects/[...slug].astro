@@ -1,0 +1,74 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects");
+  return projects.map((p) => ({ params: { slug: p.id }, props: { project: p } }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const d = project.data;
+---
+<Base title={`${d.title}, zephyrus`}>
+  <article class="proj">
+    <header>
+      <a class="back mono" href="/#work">← WORK</a>
+      <h1>{d.title}</h1>
+      <p class="blurb">{d.blurb}</p>
+      <dl class="facts mono">
+        <div><dt>YEAR</dt><dd>{d.year}</dd></div>
+        <div><dt>ROLE</dt><dd>{d.role}</dd></div>
+        <div><dt>STATUS</dt><dd class={d.status}>{d.status.toUpperCase()}</dd></div>
+        {d.stack.length > 0 && <div><dt>STACK</dt><dd>{d.stack.join(", ")}</dd></div>}
+      </dl>
+    </header>
+    <div class="prose">
+      <Content />
+    </div>
+    <footer class="mono dim">
+      <a href="/#work">← ALL WORK</a>
+    </footer>
+  </article>
+</Base>
+
+<style>
+  :global(.rails) { display: none; }
+
+  .proj {
+    position: relative; z-index: 2;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 18vh var(--pad) 12vh;
+  }
+  .back { display: inline-block; margin-bottom: 5vh; color: var(--accent); text-decoration: none; }
+  h1 {
+    font-size: clamp(40px, 6.4vw, 84px);
+    line-height: 1; letter-spacing: -.025em; font-weight: 700;
+  }
+  .blurb { margin-top: 22px; font-size: 18px; line-height: 1.6; color: var(--dim); max-width: 52ch; }
+
+  .facts {
+    display: flex; flex-wrap: wrap; gap: 34px;
+    margin-top: 5vh; padding: 22px 0;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-size: 10px; letter-spacing: .14em;
+  }
+  .facts dt { color: var(--dim); margin-bottom: 7px; }
+  .facts dd { color: var(--fg); }
+  .facts dd.ongoing { color: var(--accent); }
+  .facts dd.shipped { color: var(--fg); }
+
+  .prose { margin-top: 7vh; font-size: 16.5px; line-height: 1.75; }
+  .prose :global(p) { margin: 0 0 1.2em; color: color-mix(in srgb, var(--fg) 88%, var(--dim)); }
+  .prose :global(ul), .prose :global(ol) { margin: 0 0 1.2em; padding-left: 1.4em; }
+  .prose :global(li) { margin-bottom: .4em; }
+  .prose :global(strong) { color: var(--fg); }
+  .prose :global(a) { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  .prose :global(a:hover) { color: var(--accent); }
+
+  footer { margin-top: 10vh; padding-top: 26px; border-top: 1px solid var(--line); }
+  footer a { color: var(--dim); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+</style>

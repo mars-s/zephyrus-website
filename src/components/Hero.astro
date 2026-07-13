@@ -1,0 +1,270 @@
+---
+---
+<section id="hero">
+  <div class="stack" id="hero-stack">
+    <span class="line" data-depth="26">BUILD</span>
+    <span class="line outline" data-depth="-38">BREAK</span>
+    <span class="line" data-depth="18">REPEAT<sup>™</sup></span>
+  </div>
+
+  <!-- single line: Astro's HTML compression eats spaces around tags at line breaks -->
+  <p class="intro" id="hero-intro">Engineer, systems tinkerer. Building <a href="/projects/heimdall/">Heimdall</a>, running the <a href="/#homelab">zephyrus</a> homelab, writing it all down in <a href="/#archive">the archive</a>.</p>
+
+  <!-- real 3D sculpture, idles slowly, scroll velocity whips it -->
+  <div class="spin3d" id="hero-spin" aria-hidden="true">
+    <span class="spin-tag mono">SELF HOSTED, MEL</span>
+  </div>
+
+  <div class="ticker mono" aria-hidden="true">
+    <div class="track" id="hero-ticker">
+      <span>RUST ✺ TYPESCRIPT ✺ K8S ✺ DOCKER ✺ POSTGRES ✺ TAURI ✺ SELF-HOSTED ✺ </span>
+    </div>
+  </div>
+
+  <span class="scroll mono dim">SCROLL ↓</span>
+</section>
+
+<style>
+  #hero {
+    min-height: 100vh;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 var(--pad);
+    overflow: hidden;
+  }
+  .stack { display: flex; flex-direction: column; user-select: none; }
+  .line {
+    font-size: clamp(64px, 13.5vw, 210px);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .line sup { font-size: .25em; letter-spacing: 0; vertical-align: super; color: var(--accent); }
+  .line.outline :global(.ch) {
+    -webkit-text-stroke: 2px var(--fg);
+    color: transparent;
+    transition: color .25s;
+  }
+  .line.outline:hover :global(.ch) { color: var(--accent); -webkit-text-stroke-color: transparent; }
+  .line :global(.ch) { display: inline-block; will-change: transform; }
+
+  .intro {
+    position: absolute;
+    right: var(--pad);
+    bottom: 22vh;
+    max-width: 300px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--dim);
+  }
+  .intro :global(a) {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .intro :global(a:hover) { color: var(--accent); }
+  .intro .mono { display: block; margin-top: 10px; color: var(--accent); }
+
+  /* 3D sculpture spinner */
+  .spin3d {
+    position: absolute;
+    top: 12vh;
+    right: calc(var(--pad) + 1vw);
+    width: clamp(200px, 22vw, 340px);
+    aspect-ratio: 1;
+  }
+  .spin3d :global(canvas) { position: absolute; inset: 0; display: block; }
+  .spin-tag {
+    position: absolute; left: 50%; bottom: -34px; translate: -50%;
+    font-size: 9px; letter-spacing: .26em;
+    color: var(--dim); white-space: nowrap;
+  }
+  @media (max-width: 900px) { .spin3d { display: none; } }
+
+  .ticker {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    border-top: 1px solid var(--line);
+    padding: 16px 0;
+    font-size: 11px;
+    letter-spacing: .25em;
+    color: var(--dim);
+  }
+  /* JS marquee clones spans to overfill the viewport and loops by pixel math */
+  .ticker .track { display: flex; width: max-content; will-change: transform; }
+  .ticker .track span { flex: none; white-space: pre; }
+
+  .scroll { position: absolute; bottom: 8vh; left: var(--pad); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .badge, .ticker .track { animation: none; }
+  }
+</style>
+
+<script>
+  import anime from "animejs";
+  import { marquee } from "../scripts/chrome.js";
+
+  marquee(document.getElementById("hero-ticker"), 55);
+
+  const stack = document.getElementById("hero-stack");
+  const lines = [...stack.querySelectorAll(".line")];
+
+  // split each line into chars (keep <sup> as one unit)
+  lines.forEach((line) => {
+    [...line.childNodes].forEach((n) => {
+      if (n.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        [...n.textContent].forEach((ch) => {
+          const sp = document.createElement("span");
+          sp.className = "ch";
+          sp.textContent = ch;
+          frag.append(sp);
+        });
+        n.replaceWith(frag);
+      }
+    });
+  });
+
+  /* entrance: chars slam up with overshoot, alternating line direction */
+  addEventListener("site:ready", () => {
+    lines.forEach((line, li) => {
+      anime({
+        targets: line.querySelectorAll(".ch"),
+        translateY: [li % 2 ? "70%" : "110%", "0%"],
+        rotateZ: [li % 2 ? -6 : 6, 0],
+        opacity: [0, 1],
+        duration: 950,
+        delay: anime.stagger(34, { start: li * 130, from: li % 2 ? "last" : "first" }),
+        easing: "easeOutElastic(1, .74)",
+      });
+    });
+    anime({
+      targets: "#hero .intro, #hero .spin3d, #hero .scroll, #hero .ticker",
+      opacity: [0, 1],
+      translateY: [16, 0],
+      duration: 800,
+      delay: anime.stagger(110, { start: 650 }),
+      easing: "easeOutQuad",
+    });
+  }, { once: true });
+
+  /* ---------- scroll-reactive 3D sculpture (three.js, toon shaded) ----------
+     idles at a lazy turn; scroll velocity whips it up, then it winds down */
+  import * as THREE from "three";
+  import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+  const host = document.getElementById("hero-spin");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  host.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  camera.position.set(0, 0, 7);
+
+  // 3 step gradient map = hard cel bands, gallery marble look
+  const grad = new THREE.DataTexture(
+    new Uint8Array([70, 160, 255, 255]), 4, 1, THREE.RedFormat,
+  );
+  grad.minFilter = grad.magFilter = THREE.NearestFilter;
+  grad.needsUpdate = true;
+
+  const marble = new THREE.MeshToonMaterial({ color: 0xe8e5da, gradientMap: grad });
+  const pivot = new THREE.Group();
+  scene.add(pivot);
+
+  /* bust: prefer /models/david.glb, fall back to the bundled head scan,
+     then a torus knot if all else fails */
+  const loader = new GLTFLoader();
+  const mountBust = (gltf) => {
+    const obj = gltf.scene;
+    obj.traverse((n) => { if (n.isMesh) n.material = marble; });
+    // normalise size and centre so any model drops in cleanly
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const centre = box.getCenter(new THREE.Vector3());
+    obj.position.sub(centre);
+    obj.scale.setScalar(3.4 / Math.max(size.x, size.y, size.z));
+    pivot.add(obj);
+  };
+  loader.load("/models/david.glb", mountBust, undefined, () => {
+    loader.load("/models/bust.glb", mountBust, undefined, () => {
+      pivot.add(new THREE.Mesh(new THREE.TorusKnotGeometry(1.15, 0.4, 240, 36), marble));
+    });
+  });
+
+  scene.add(new THREE.AmbientLight(0x555555, 1.1));
+  const key = new THREE.DirectionalLight(0xffffff, 2.6);
+  key.position.set(4, 6, 6);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xb4f229, 1.1); // green accent rim
+  rim.position.set(-5, -2, -4);
+  scene.add(rim);
+
+  const size = () => {
+    const s = host.clientWidth;
+    renderer.setSize(s, s);
+  };
+  size();
+  addEventListener("resize", size);
+
+  let spinVel = 0, lastScrollY = scrollY;
+  addEventListener("scroll", () => {
+    spinVel += Math.abs(scrollY - lastScrollY) * 0.0022;
+    lastScrollY = scrollY;
+  }, { passive: true });
+
+  renderer.setAnimationLoop(() => {
+    spinVel *= 0.94;                                    // wind down
+    pivot.rotation.y += 0.006 + Math.min(0.3, spinVel); // idle + boost, capped
+    pivot.rotation.x = 0.1 + Math.sin(pivot.rotation.y / 3) * 0.06;
+    renderer.render(scene, camera);
+  });
+
+  /* mouse parallax: lines shear apart, chars near cursor lift */
+  let mx = 0.5;
+  addEventListener("pointermove", (e) => {
+    mx = e.clientX / innerWidth;
+    lines.forEach((line) => {
+      const d = +line.dataset.depth;
+      line.style.transform = `translateX(${(mx - 0.5) * d}px)`;
+    });
+  }, { passive: true });
+
+  /* per-char repel on hover over the big type */
+  stack.addEventListener("pointermove", (e) => {
+    stack.querySelectorAll(".ch").forEach((ch) => {
+      const r = ch.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      const R = 140;
+      if (dist < R) {
+        const f = (1 - dist / R) * 22;
+        ch.style.translate = `${(-dx / dist) * f}px ${(-dy / dist) * f}px`;
+      } else {
+        ch.style.translate = "0px 0px";
+      }
+    });
+  });
+  stack.addEventListener("pointerleave", () => {
+    stack.querySelectorAll(".ch").forEach((ch) => (ch.style.translate = "0px 0px"));
+  });
+
+  /* scroll exit */
+  addEventListener("scroll", () => {
+    const p = Math.min(1, scrollY / innerHeight);
+    stack.style.transform = `translateY(${p * -80}px)`;
+    stack.style.opacity = String(1 - p * 1.15);
+  }, { passive: true });
+</script>
