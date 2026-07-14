@@ -11,18 +11,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+      - name: Install and Build
+        run: |
+          npm install
+          npm run build
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Deploy to homelab-website
+      - name: Deploy
         run: |
           docker run --rm \
             -v /mnt/storage/docker/homelab-website/html:/target \
