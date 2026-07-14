@@ -18,7 +18,6 @@ jobs:
 
       - name: Deploy
         run: |
-          docker run --rm \
-            -v /mnt/storage/docker/homelab-website/html:/target \
-            -v ${{ github.workspace }}/dist:/source \
-            alpine sh -c "rm -rf /target/* && cp -r /source/* /target/"
+          rm -rf /mnt/storage/docker/homelab-website/html/*
+          cp -r dist/* /mnt/storage/docker/homelab-website/html/
+          echo "Deployed $(ls /mnt/storage/docker/homelab-website/html/ | wc -l) items"
