@@ -161,3 +161,9 @@ html { scrollbar-width: none; -ms-overflow-style: none; }
   #cursor, .px { display: none !important; }
   [data-reveal] { opacity: 1; transform: none; }
 }
+
+/* touch devices: no pointer, no reticle */
+@media (hover: none), (pointer: coarse) {
+  body, a, button { cursor: auto; }
+  #cursor { display: none !important; }
+}
