@@ -18,6 +18,14 @@ jobs:
 
       - name: Deploy
         run: |
-          rm -rf /mnt/storage/docker/homelab-website/html/*
-          cp -r dist/* /mnt/storage/docker/homelab-website/html/
-          echo "Deployed $(ls /mnt/storage/docker/homelab-website/html/ | wc -l) items"
+          apt-get update && apt-get install -y docker.io
+          docker ps --filter "name=homelab-website" --format "{{.ID}}"
+          CONTAINER=$(docker ps --filter "name=homelab-website" --format "{{.ID}}" | head -1)
+          if [ -z "$CONTAINER" ]; then
+            echo "ERROR: nginx container not found"
+            exit 1
+          fi
+          echo "Found container: $CONTAINER"
+          docker exec "$CONTAINER" sh -c "rm -rf /usr/share/nginx/html/*"
+          tar -cf - -C dist . | docker exec -i "$CONTAINER" tar -xf - -C /usr/share/nginx/html
+          echo "Deployed $(docker exec "$CONTAINER" ls /usr/share/nginx/html/ | wc -l) items"
